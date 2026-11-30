@@ -123,6 +123,20 @@ class SofosteViewModel(application: Application) : AndroidViewModel(application)
         state = state.copy(destination = destination)
     }
 
+    suspend fun chatThreads(language: AppLanguage, before: String?) = studentApi.chatThreads(language.code, before)
+
+    suspend fun chatMessages(language: AppLanguage, session: String, before: String?) =
+        studentApi.chatMessages(language.code, session, before)
+
+    suspend fun sendChat(language: AppLanguage, session: String, body: String, key: String) =
+        studentApi.sendChat(language.code, session, body, key)
+
+    suspend fun editChat(language: AppLanguage, session: String, message: String, body: String, version: String) =
+        studentApi.editChat(language.code, session, message, body, version)
+
+    suspend fun readChat(language: AppLanguage, session: String, through: String) =
+        studentApi.readChat(language.code, session, through)
+
     fun selectLanguage(language: AppLanguage) {
         if (language == state.language) return
         state = state.copy(language = language)

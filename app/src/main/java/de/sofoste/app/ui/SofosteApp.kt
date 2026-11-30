@@ -53,6 +53,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -722,6 +723,7 @@ fun SofosteApp(studentActivityRequest: Int = 0, viewModel: SofosteViewModel = vi
                 )
                 state.destination == Destination.Student -> StudentOrbit(
                     state = state.student,
+                    viewModel = viewModel,
                     language = state.language,
                     labels = studentLabels,
                     onLogin = viewModel::loginStudent,
@@ -1187,6 +1189,7 @@ private enum class StudentEntryMode {
 @Composable
 private fun StudentOrbit(
     state: StudentUiState,
+    viewModel: SofosteViewModel,
     language: AppLanguage,
     labels: StudentCopy,
     onLogin: (String, String) -> Unit,
@@ -1228,6 +1231,7 @@ private fun StudentOrbit(
         )
         StudentSessionStatus.SignedIn -> StudentDashboard(
             state = state,
+            viewModel = viewModel,
             language = language,
             labels = labels,
             onRefresh = onRefresh,
@@ -1412,6 +1416,7 @@ private fun StudentAuthScreen(
 @Composable
 private fun StudentDashboard(
     state: StudentUiState,
+    viewModel: SofosteViewModel,
     language: AppLanguage,
     labels: StudentCopy,
     onRefresh: () -> Unit,
@@ -1437,8 +1442,20 @@ private fun StudentDashboard(
     var section by remember(activityRequest) {
         mutableStateOf(if (activityRequest > 0) StudentSection.Activity else StudentSection.Overview)
     }
+    var chatSession by remember(state.profile?.email) { mutableStateOf<String?>(null) }
+    val openChat: (String) -> Unit = { id ->
+        chatSession = id
+        section = StudentSection.Chat
+    }
     LaunchedEffect(activityRequest) {
         if (activityRequest > 0) onOpenActivity()
+    }
+
+    if (section == StudentSection.Chat) {
+        key(chatSession) {
+            StudentChat(language, chatSession, { chatSession = it }, { section = StudentSection.Overview }, viewModel, modifier)
+        }
+        return
     }
 
     LazyColumn(
@@ -1503,8 +1520,9 @@ private fun StudentDashboard(
                         onClick = {
                             section = option
                             if (option == StudentSection.Activity) onOpenActivity()
+                            if (option == StudentSection.Chat) chatSession = null
                         },
-                        label = { Text(studentSectionLabel(option, labels)) },
+                        label = { Text(studentSectionLabel(option, labels, language)) },
                     )
                 }
             }
@@ -1519,16 +1537,17 @@ private fun StudentDashboard(
                 state.agenda.firstOrNull { it.status == "planned" && it.canManage }?.let { next ->
                     item {
                         AgendaCard(next, language, labels, state.busy,
-                            onRescheduleAppointment, onCancelAppointment)
+                            onRescheduleAppointment, onCancelAppointment, openChat)
                     }
                 }
             }
             StudentSection.Agenda -> {
                 if (state.agenda.isEmpty()) item { EmptyStudentSignal(labels.emptyAgenda) }
                 items(state.agenda, key = { it.id }) {
-                    AgendaCard(it, language, labels, state.busy, onRescheduleAppointment, onCancelAppointment)
+                    AgendaCard(it, language, labels, state.busy, onRescheduleAppointment, onCancelAppointment, openChat)
                 }
             }
+            StudentSection.Chat -> Unit
             StudentSection.Lessons -> {
                 if (state.lessons.isEmpty()) item { EmptyStudentSignal(labels.emptyLessons) }
                 items(state.lessons, key = { it.id }) { LessonCard(it, language, labels) }
@@ -1613,15 +1632,17 @@ private fun StudentDashboard(
 private enum class StudentSection {
     Overview,
     Agenda,
+    Chat,
     Lessons,
     Activity,
     Payments,
     Profile,
 }
 
-private fun studentSectionLabel(section: StudentSection, labels: StudentCopy): String = when (section) {
+private fun studentSectionLabel(section: StudentSection, labels: StudentCopy, language: AppLanguage): String = when (section) {
     StudentSection.Overview -> labels.overviewTab
     StudentSection.Agenda -> labels.agendaTab
+    StudentSection.Chat -> studentChatCopy(language).title
     StudentSection.Lessons -> labels.lessonsTab
     StudentSection.Activity -> labels.activityTab
     StudentSection.Payments -> labels.paymentsTab
@@ -1799,6 +1820,7 @@ private fun AgendaCard(
     busy: Boolean,
     onReschedule: (String, String, String, String) -> Unit,
     onCancel: (String, String) -> Unit,
+    onOpenChat: (String) -> Unit,
 ) {
     val status = when (item.status) {
         "completed" -> labels.completed
@@ -1834,6 +1856,9 @@ private fun AgendaCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(status.uppercase(), color = accent, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = { onOpenChat(item.id) }, enabled = !busy) {
+                Text(studentChatCopy(language).title)
+            }
             item.studentNote?.takeIf { it.isNotBlank() }?.let {
                 LessonField(labels.appointmentMemo, it)
             }
@@ -2060,7 +2085,7 @@ private fun EmptyStudentSignal(message: String) {
     }
 }
 
-private fun localizedDate(value: String, language: AppLanguage): String {
+internal fun localizedDate(value: String, language: AppLanguage): String {
     val locale = when (language) {
         AppLanguage.English -> Locale.UK
         AppLanguage.French -> Locale.FRANCE

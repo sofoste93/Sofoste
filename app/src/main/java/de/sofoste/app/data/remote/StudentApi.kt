@@ -11,6 +11,11 @@ import de.sofoste.app.data.model.StudentAppointmentRequest
 import de.sofoste.app.data.model.StudentAuthPayload
 import de.sofoste.app.data.model.StudentBillingPayload
 import de.sofoste.app.data.model.StudentCsrfPayload
+import de.sofoste.app.data.model.StudentChatMessage
+import de.sofoste.app.data.model.StudentChatPage
+import de.sofoste.app.data.model.StudentChatSaved
+import de.sofoste.app.data.model.StudentChatThread
+import de.sofoste.app.data.model.StudentChatWrite
 import de.sofoste.app.data.model.StudentEnvelope
 import de.sofoste.app.data.model.StudentLoginRequest
 import de.sofoste.app.data.model.StudentLessonPayload
@@ -110,6 +115,30 @@ class StudentApi(
     }
 
     suspend fun agenda(language: String): StudentAgendaPayload = get("agenda", language)
+
+    suspend fun chatThreads(language: String, before: String?): StudentChatPage<StudentChatThread> =
+        get("chat", language, mapOf("before" to before))
+
+    suspend fun chatMessages(language: String, sessionId: String, before: String?): StudentChatPage<StudentChatMessage> =
+        get("chat/messages", language, mapOf("session_id" to sessionId, "before" to before))
+
+    suspend fun sendChat(language: String, sessionId: String, body: String, requestKey: String) {
+        csrfPost<StudentChatWrite, StudentChatSaved>(
+            "chat/send", language, StudentChatWrite(sessionId, body, requestKey),
+        )
+    }
+
+    suspend fun editChat(language: String, sessionId: String, messageId: String, body: String, version: String) {
+        csrfPost<StudentChatWrite, StudentChatSaved>(
+            "chat/edit", language, StudentChatWrite(sessionId, body, messageId = messageId, version = version),
+        )
+    }
+
+    suspend fun readChat(language: String, sessionId: String, through: String) {
+        csrfPost<StudentChatWrite, StudentChatSaved>(
+            "chat/read", language, StudentChatWrite(sessionId, through = through),
+        )
+    }
 
     suspend fun rescheduleAppointment(language: String, id: String, date: String, time: String, note: String): Boolean =
         csrfPost<StudentAppointmentRequest, StudentAppointmentPayload>(
@@ -269,11 +298,12 @@ class StudentApi(
         return token
     }
 
-    private suspend inline fun <reified T> get(path: String, language: String): T {
+    private suspend inline fun <reified T> get(path: String, language: String, query: Map<String, String?> = emptyMap()): T {
         val response = client.get("$apiRoot/student/$path") {
             accept(ContentType.Application.Json)
             header(HttpHeaders.CacheControl, "no-store")
             parameter("lang", language)
+            query.forEach { (name, value) -> if (value != null) parameter(name, value) }
         }
         ensureSuccess(response.status.value) { response.body<ApiErrorEnvelope>() }
         return response.body<StudentEnvelope<T>>().data

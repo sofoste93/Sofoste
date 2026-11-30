@@ -6,6 +6,7 @@ without removing application data.
 
 | Version | Focus | APK SHA-256 |
 | --- | --- | --- |
+| 0.6.0 | Private lesson chat, unread replies and message editing | `f27fedd33f9aa9dc2013b4b0fcdc167fc86f9de0577340f2fdcd7ff39f60d1e1` |
 | 0.5.0 | Triton private signals, background reminders and schedule activity | `d63b921af53ce2f896d48a1c9651417d27c6c55308861566cc279528ede9c509` |
 | 0.4.0 | Crew identity, native profiles, managed agenda and rich lesson activity | `25a3f45f8a34833aab7f1f521a7c3bbe074f5de7e05efb8d6ccb18f4f2f70bad` |
 | 0.3.0 | Native student cockpit and private agenda | `4ba04dc768237090d2d5f5d39730120c01bb77eac3b97711b96e8e020c0f5b01` |

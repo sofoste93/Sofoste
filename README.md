@@ -6,7 +6,7 @@ directly to MariaDB.
 
 ## Download
 
-The current public build is **Sofoste 0.5.0** for Android 7.0 or newer. Download it
+The current public build is **Sofoste 0.6.0** for Android 7.0 or newer. Download it
 only from the official GitHub release:
 
 - [Download the latest signed APK](https://github.com/sofoste93/Sofoste/releases/latest/download/sofoste-latest.apk)
@@ -29,7 +29,7 @@ The release page publishes the SHA-256 checksum for independent verification.
 5. Install and open Sofoste. You can then revoke the browser installation permission
    in Android settings.
 
-Only install APKs published in this official repository.
+Use the official release links or the Android project section of the Sofoste site.
 
 ## Current orbit
 
@@ -40,6 +40,8 @@ Only install APKs published in this official repository.
 - Production HTTPS by default; local emulator traffic is allowlisted only for `10.0.2.2`.
 - Native student login and one-use invitation activation.
 - Private student cockpit with overview, authenticated avatar and a manageable personal agenda.
+- Private lesson chat in **Academia → Messages** and from the agenda, with unread
+  replies and editing of messages sent by the student.
 - Native shared lesson archive, activity inbox with the complete shared note and explicit read acknowledgement,
   and personal billing/reminder detail with the allowlisted PayPal action.
 - Native student profile, private avatar upload/removal and authenticated password change.
