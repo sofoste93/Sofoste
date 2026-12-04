@@ -19,8 +19,8 @@ android {
         applicationId = "de.sofoste.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.7.0"
 
         buildConfigField("String", "API_BASE_URL", "\"${sofosteApiBaseUrl.get()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -39,6 +39,13 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+        }
+        create("preview") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".preview"
+            versionNameSuffix = "-rc.1"
+            matchingFallbacks += "release"
+            resValue("string", "app_name", "Sofoste Preview")
         }
     }
 

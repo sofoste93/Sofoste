@@ -10,6 +10,7 @@ import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,6 +37,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -44,6 +47,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -56,6 +60,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +75,8 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -106,8 +113,11 @@ import java.util.Currency
 import java.util.Locale
 
 private data class UiCopy(
-    val eyebrow: String,
-    val subtitle: String,
+    val welcome: String,
+    val welcomeIntro: String,
+    val classroom: String,
+    val inviteOnly: String,
+    val language: String,
     val home: String,
     val media: String,
     val projects: String,
@@ -117,7 +127,6 @@ private data class UiCopy(
     val featuredMedia: String,
     val featuredProject: String,
     val latestArticle: String,
-    val explore: String,
     val retry: String,
     val unavailable: String,
     val empty: String,
@@ -126,54 +135,60 @@ private data class UiCopy(
 
 private fun copy(language: AppLanguage): UiCopy = when (language) {
     AppLanguage.English -> UiCopy(
-        eyebrow = "SOFOSTE MUSIC · MOBILE ORBIT",
-        subtitle = "Music, stories and projects in motion.",
+        welcome = "Welcome aboard",
+        welcomeIntro = "Listen to music, catch up on the Journal or find your lessons.",
+        classroom = "Classroom",
+        inviteOnly = "For invited students",
+        language = "App language",
         home = "Home",
-        media = "Media",
+        media = "Music",
         projects = "Projects",
         journal = "Journal",
-        student = "Student",
+        student = "Classroom",
         admin = "Admin",
         featuredMedia = "Featured signal",
         featuredProject = "Project in orbit",
         latestArticle = "Latest transmission",
-        explore = "Explore",
         retry = "Try again",
         unavailable = "The Sofoste signal is temporarily unavailable.",
         empty = "No published signal in this orbit yet.",
         minutes = "min read",
     )
     AppLanguage.French -> UiCopy(
-        eyebrow = "SOFOSTE MUSIC · ORBITE MOBILE",
-        subtitle = "Musique, récits et projets en mouvement.",
+        welcome = "Bienvenue à bord",
+        welcomeIntro = "Écoute un morceau, lis le Journal ou retrouve tes cours.",
+        classroom = "Salle de classe",
+        inviteOnly = "Accès sur invitation",
+        language = "Langue de l’appli",
         home = "Accueil",
-        media = "Médias",
+        media = "Musique",
         projects = "Projets",
         journal = "Journal",
-        student = "Élève",
+        student = "Classe",
         admin = "Admin",
         featuredMedia = "Signal à la une",
         featuredProject = "Projet en orbite",
         latestArticle = "Dernière transmission",
-        explore = "Explorer",
         retry = "Réessayer",
         unavailable = "Le signal Sofoste est momentanément indisponible.",
         empty = "Aucun signal publié dans cette orbite pour le moment.",
         minutes = "min de lecture",
     )
     AppLanguage.German -> UiCopy(
-        eyebrow = "SOFOSTE MUSIC · MOBILE UMLAUFBAHN",
-        subtitle = "Musik, Geschichten und Projekte in Bewegung.",
+        welcome = "Willkommen an Bord",
+        welcomeIntro = "Hör Musik, lies im Journal oder geh zu deinem Unterricht.",
+        classroom = "Klassenzimmer",
+        inviteOnly = "Zugang auf Einladung",
+        language = "App-Sprache",
         home = "Start",
-        media = "Medien",
+        media = "Musik",
         projects = "Projekte",
         journal = "Journal",
-        student = "Lernen",
+        student = "Unterricht",
         admin = "Admin",
         featuredMedia = "Signal im Fokus",
         featuredProject = "Projekt im Orbit",
         latestArticle = "Neueste Übertragung",
-        explore = "Entdecken",
         retry = "Erneut versuchen",
         unavailable = "Das Sofoste-Signal ist vorübergehend nicht erreichbar.",
         empty = "In diesem Orbit gibt es noch kein veröffentlichtes Signal.",
@@ -742,6 +757,15 @@ fun SofosteApp(studentActivityRequest: Int = 0, viewModel: SofosteViewModel = vi
                     activityRequest = studentActivityRequest,
                     modifier = Modifier.padding(padding),
                 )
+                state.destination == Destination.Home -> HomeScreen(
+                    content = state.content,
+                    labels = labels,
+                    refreshing = state.loading,
+                    failed = state.failed,
+                    onSelect = viewModel::select,
+                    onRetry = viewModel::refresh,
+                    modifier = Modifier.padding(padding),
+                )
                 state.loading && state.content == null -> LoadingSignal(Modifier.padding(padding))
                 state.failed && state.content == null -> ErrorSignal(
                     labels = labels,
@@ -768,61 +792,52 @@ private fun MissionHeader(
     onLanguage: (AppLanguage) -> Unit,
     onAdmin: () -> Unit,
 ) {
+    var languageMenuOpen by rememberSaveable { mutableStateOf(false) }
     Surface(color = Void.copy(alpha = 0.9f)) {
-        Column(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.sofoste_s_planet),
-                    contentDescription = null,
-                    modifier = Modifier.size(62.dp),
-                )
-                Column {
-                    Text(
-                        text = labels.eyebrow,
-                        color = Aurora,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.7.sp,
-                    )
-                    Text(
-                        text = "Sofoste",
-                        color = Starlight,
-                        fontSize = 30.sp,
-                        fontWeight = FontWeight.Black,
-                    )
-                    Text(
-                        text = labels.subtitle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 14.sp,
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = onAdmin) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_crew),
-                        contentDescription = labels.admin,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-                    )
+            Image(
+                painter = painterResource(R.drawable.sofoste_s_planet),
+                contentDescription = null,
+                modifier = Modifier.size(34.dp),
+            )
+            Text(
+                text = "Sofoste",
+                color = Starlight,
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f).padding(start = 9.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Box {
+                TextButton(
+                    onClick = { languageMenuOpen = true },
+                    modifier = Modifier.semantics { contentDescription = "${labels.language}, ${language.label}" },
+                ) { Text("${language.label} ⌄") }
+                DropdownMenu(expanded = languageMenuOpen, onDismissRequest = { languageMenuOpen = false }) {
+                    AppLanguage.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option.label, fontWeight = if (option == language) FontWeight.Bold else FontWeight.Normal) },
+                            onClick = {
+                                languageMenuOpen = false
+                                onLanguage(option)
+                            },
+                        )
+                    }
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppLanguage.entries.forEach { option ->
-                    FilterChip(
-                        selected = option == language,
-                        onClick = { onLanguage(option) },
-                        label = { Text(option.label) },
-                    )
-                }
+            IconButton(onClick = onAdmin) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_crew),
+                    contentDescription = labels.admin,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
@@ -2185,10 +2200,10 @@ private fun PublicOrbit(
     }
 
     when (destination) {
-        Destination.Home -> HomeScreen(content, labels, refreshing, modifier)
         Destination.Media -> MediaScreen(content.media, labels, refreshing, modifier)
         Destination.Projects -> ProjectScreen(content.projects, labels, refreshing, modifier)
         Destination.Journal -> JournalScreen(content.articles, labels, refreshing, modifier)
+        Destination.Home -> Unit
         Destination.Student -> Unit
         Destination.Admin -> Unit
     }
@@ -2196,26 +2211,97 @@ private fun PublicOrbit(
 
 @Composable
 private fun HomeScreen(
-    content: PublicContent,
+    content: PublicContent?,
     labels: UiCopy,
     refreshing: Boolean,
+    failed: Boolean,
+    onSelect: (Destination) -> Unit,
+    onRetry: () -> Unit,
     modifier: Modifier,
 ) {
     val uriHandler = LocalUriHandler.current
+    val home = content?.home
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item { WelcomePanel(labels, onSelect) }
         if (refreshing) item { LinearSignal() }
-        content.home.featuredMedia?.let { item { SectionLabel(labels.featuredMedia, Aurora) } }
-        content.home.featuredMedia?.let { item { MediaCard(it) { uriHandler.openUri(it.webUrl) } } }
-        content.home.featuredProject?.let { item { SectionLabel(labels.featuredProject, Orbit) } }
-        content.home.featuredProject?.let { item { ProjectCard(it) { uriHandler.openUri(it.webUrl) } } }
-        content.home.latestArticle?.let { item { SectionLabel(labels.latestArticle, Nebula) } }
-        content.home.latestArticle?.let { item { ArticleCard(it, labels) { uriHandler.openUri(it.webUrl) } } }
-        if (content.home.featuredMedia == null && content.home.featuredProject == null && content.home.latestArticle == null) {
+        if (failed) {
+            item {
+                Surface(color = Panel, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text(labels.unavailable, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextButton(onClick = onRetry, enabled = !refreshing) { Text(labels.retry) }
+                    }
+                }
+            }
+        }
+        home?.latestArticle?.let { article ->
+            item { SectionLabel(labels.latestArticle, Nebula) }
+            item { ArticleCard(article, labels) { uriHandler.openUri(article.webUrl) } }
+        }
+        home?.featuredMedia?.let { media ->
+            item { SectionLabel(labels.featuredMedia, Aurora) }
+            item { MediaCard(media) { uriHandler.openUri(media.webUrl) } }
+        }
+        home?.featuredProject?.let { project ->
+            item { SectionLabel(labels.featuredProject, Orbit) }
+            item { ProjectCard(project) { uriHandler.openUri(project.webUrl) } }
+        }
+        if (!refreshing && !failed && home != null && home.featuredMedia == null && home.featuredProject == null && home.latestArticle == null) {
             item { EmptySignal(labels.empty) }
+        }
+    }
+}
+
+@Composable
+private fun WelcomePanel(labels: UiCopy, onSelect: (Destination) -> Unit) {
+    val shape = RoundedCornerShape(26.dp)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = shape,
+        color = Panel,
+        border = BorderStroke(1.dp, Aurora.copy(alpha = 0.22f)),
+    ) {
+        Column(
+            modifier = Modifier
+                .background(Brush.linearGradient(listOf(Panel, Color(0xFF1E2651), Color(0xFF173344))))
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(labels.welcome, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+                    Text(labels.welcomeIntro, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Image(
+                    painter = painterResource(R.drawable.sofoste_s_planet),
+                    contentDescription = null,
+                    modifier = Modifier.size(76.dp),
+                )
+            }
+            Column {
+                Button(onClick = { onSelect(Destination.Student) }, modifier = Modifier.fillMaxWidth()) {
+                    Icon(painterResource(R.drawable.ic_student), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Text(labels.classroom, modifier = Modifier.padding(start = 8.dp))
+                }
+                Text(
+                    labels.inviteOnly,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { onSelect(Destination.Journal) }, modifier = Modifier.weight(1f)) {
+                    Text(labels.journal)
+                }
+                OutlinedButton(onClick = { onSelect(Destination.Media) }, modifier = Modifier.weight(1f)) {
+                    Text(labels.media)
+                }
+            }
         }
     }
 }
