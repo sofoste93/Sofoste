@@ -6,6 +6,7 @@ without removing application data.
 
 | Version | Focus | APK SHA-256 |
 | --- | --- | --- |
+| 0.7.1 | Refined S-planet artwork in the app and launcher icon | `80a1efd88ae0ae9d40e000abb7cc3b1b235663d7eb868fb08a9ffc71a374e8b2` |
 | 0.7.0 | Redesigned home screen, Classroom shortcuts and compact language menu | `92a9c505131829821b837c0d4395829e528d22e2d858ece6bbda45b7239199d6` |
 | 0.6.0 | Private lesson chat, unread replies and message editing | `f27fedd33f9aa9dc2013b4b0fcdc167fc86f9de0577340f2fdcd7ff39f60d1e1` |
 | 0.5.0 | Triton private signals, background reminders and schedule activity | `d63b921af53ce2f896d48a1c9651417d27c6c55308861566cc279528ede9c509` |

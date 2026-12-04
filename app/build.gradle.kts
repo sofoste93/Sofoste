@@ -19,8 +19,8 @@ android {
         applicationId = "de.sofoste.app"
         minSdk = 24
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 8
+        versionName = "0.7.1"
 
         buildConfigField("String", "API_BASE_URL", "\"${sofosteApiBaseUrl.get()}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
