@@ -6,7 +6,7 @@ directly to MariaDB.
 
 ## Download
 
-The current public build is **Sofoste 0.6.0** for Android 7.0 or newer. Download it
+The current public build is **Sofoste 0.7.0** for Android 7.0 or newer. Download it
 only from the official GitHub release:
 
 - [Download the latest signed APK](https://github.com/sofoste93/Sofoste/releases/latest/download/sofoste-latest.apk)
@@ -33,7 +33,8 @@ Use the official release links or the Android project section of the Sofoste sit
 
 ## Current orbit
 
-- Public home signal, media, projects and journal.
+- Redesigned home screen with direct access to Classroom, Journal and Music.
+- Featured music, projects and the latest journal article.
 - English, French and German content selection.
 - Sofoste Aurora visual system with loading, empty and retry states.
 - Public cards open their canonical localized page on `sofoste.de`.
